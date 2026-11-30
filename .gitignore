@@ -1,0 +1,8 @@
+*.xls
+*.xlsx
+!assets/template.xlsx
+*.xlsm
+*.csv
+*.pdb
+obj/
+.vs/
