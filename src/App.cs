@@ -15,7 +15,7 @@ class AppForm:Form {
     readonly Button export=new Button(),edit=new Button();
     readonly DataGridView preview=Grid();
     readonly TabControl tabs=new TabControl();
-    static readonly int[] PreviewCols={2,3,5,6,7,8,9,10,12,13,16,17,20,21};
+    static readonly int[] PreviewCols={2,3,5,6,7,8,9,10,11,12,13,14,17,18,21,22};
     static readonly Color Ink=Color.FromArgb(27,48,55),Teal=Color.FromArgb(20,99,93);
     bool amended;
     internal static DataGridView Grid(){
@@ -66,9 +66,9 @@ class AppForm:Form {
             items.Controls.Add(names[j],1,j+1);
             var one=new Button{Anchor=AnchorStyles.Right};StyleButton(one,"선택");one.Click+=(a,b)=>Pick(type);items.Controls.Add(one,2,j+1);
         }
-        var hint=new Label{Text="파일을 한꺼번에 끌어 놓거나 나누어 선택하세요. 기타소득 자료가 없으면 해당 칸은 미입력으로 저장됩니다.",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
+        var hint=new Label{Text="급여대장 12개로 집계할 수 있습니다. 일용직·사업소득·기타소득은 자료가 있을 때 추가하세요.",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
         items.Controls.Add(hint,0,5);items.SetColumnSpan(hint,3);
-        var sourcesText=new Label{Text="급여대장의 월은 파일명 끝의 연월(사업장명-YYYYMM.xlsx)로 구분합니다. 일용직급여일괄입력과 사업소득조회 파일은 각 1개씩 넣으세요.",Dock=DockStyle.Fill,ForeColor=Color.DimGray};
+        var sourcesText=new Label{Text="급여대장의 월은 파일명 끝의 연월(사업장명-YYYYMM.xlsx)로 구분합니다. 다른 소득 자료는 유형별로 한 개씩 추가할 수 있습니다.",Dock=DockStyle.Fill,ForeColor=Color.DimGray};
         items.Controls.Add(sourcesText,0,6);items.SetColumnSpan(sourcesText,3);
         var summaryLayout=new TableLayoutPanel{Dock=DockStyle.Fill,RowCount=2,ColumnCount=1};
         summaryLayout.RowStyles.Add(new RowStyle(SizeType.Percent,100));summaryLayout.RowStyles.Add(new RowStyle(SizeType.Absolute,38));
@@ -76,7 +76,7 @@ class AppForm:Form {
         summaryLayout.Controls.Add(new Label{Text="급여 인원은 지급액이 있는 사원만 셉니다. 미확인 항목은 ‘인원·세액 보완’에서 확인하세요.",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
         preview.ReadOnly=true;preview.RowTemplate.Height=26;
         Column(preview,"m","월",46,true);
-        foreach(int c in PreviewCols)Column(preview,"c"+c,Ledger.Labels[c-1],c==3||c==8||c==13||c==17?122:97,true);
+        foreach(int c in PreviewCols)Column(preview,"c"+c,Ledger.Labels[c-1],c==3||c==8||c==14||c==18?122:97,true);
         preview.Columns[0].Frozen=true;
         foreach(DataGridViewColumn c in preview.Columns)if(!c.Frozen){c.FillWeight=c.Width;c.MinimumWidth=(int)(c.Width*0.76);c.AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;}
         var bar=new FlowLayoutPanel{FlowDirection=FlowDirection.RightToLeft,Dock=DockStyle.Fill,Padding=new Padding(0,12,0,0)};
@@ -98,22 +98,22 @@ class AppForm:Form {
             var list=paths.Select(Sheet.Read).ToList();
             if(expected!=null && list.Any(s=>s.Kind!=expected))throw new InvalidDataException(expected+" 원천 파일을 선택하세요.");
             if(list.Select(s=>s.Slot).Distinct().Count()!=list.Count)throw new InvalidDataException("같은 월의 급여대장 또는 같은 유형의 집계 파일을 중복 선택했습니다.");
-            bool fullBatch=list.Count(s=>s.Kind==Ledger.Monthly)==12 && list.Any(s=>s.Kind=="일용직") && list.Any(s=>s.Kind=="사업소득");
-            var next=fullBatch?new Dictionary<string,Sheet>():new Dictionary<string,Sheet>(files);
+            bool fullBatch=list.Count(s=>s.Kind==Ledger.Monthly)==12;
+            var next=fullBatch && files.Values.Any(s=>s.Kind==Ledger.Monthly)?new Dictionary<string,Sheet>():new Dictionary<string,Sheet>(files);
             foreach(var s in list)next[s.Slot]=s;
-            bool ready=next.Values.Count(s=>s.Kind==Ledger.Monthly)==12 && next.ContainsKey("일용직") && next.ContainsKey("사업소득");
+            bool ready=next.Values.Count(s=>s.Kind==Ledger.Monthly)==12;
             Ledger result=ready?Ledger.Build(next.Values):null;
             if(amended && MessageBox.Show(this,"원천 자료를 교체하면 입력한 보완값이 초기화됩니다. 계속할까요?",Text,MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
             files=next;ledger=result;amended=false;
             for(int i=0;i<Ledger.Types.Length;i++){
                 string type=Ledger.Types[i];var group=files.Values.Where(s=>s.Kind==type).OrderBy(s=>s.Month).ToArray();
-                if(group.Length==0)continue;
+                if(group.Length==0){names[i].Text="선택 전";continue;}
                 names[i].Text=type==Ledger.Monthly?group.Length+" / 12개월   ·   "+String.Join(", ",group.Select(s=>s.Month+"월")):Path.GetFileName(group[0].PathName);
                 names[i].ForeColor=Ink;
             }
             export.Enabled=edit.Enabled=ledger!=null;
             if(ledger==null)status.Text=files.Count+"개 선택됨. 남은 월별·일용직·사업소득 자료를 추가하세요.";
-            else {status.Text="급여대장 12개월 · 일용직 "+ledger.DayRecords+"건 · 사업소득 "+ledger.BizRecords+"건 · 기타소득 "+(ledger.HasOther?ledger.OtherRecords+"건":"미입력")+"   |   월별 집계를 저장할 수 있습니다.";RefreshGrid();tabs.SelectedIndex=1;}
+            else {status.Text="급여대장 12개월 · 일용직 "+(ledger.HasDaily?ledger.DayRecords+"건":"미입력")+" · 사업소득 "+(ledger.HasBusiness?ledger.BizRecords+"건":"미입력")+" · 기타소득 "+(ledger.HasOther?ledger.OtherRecords+"건":"미입력")+"   |   월별 집계를 저장할 수 있습니다.";RefreshGrid();tabs.SelectedIndex=1;}
         }catch(Exception e){Error(e);}
     }
     internal static string Num(long? x){return x.HasValue?x.Value.ToString("N0",CultureInfo.InvariantCulture):"";}
@@ -178,7 +178,7 @@ class EditForm:Form {
             month.EndEdit();annual.EndEdit();
             var v=(long?[,])ledger.V.Clone();var extra=new Dictionary<string,long?>(ledger.Extra);
             for(int m=1;m<=12;m++)for(int j=0;j<cols.Length;j++){
-                int c=cols[j];var x=Value(month.Rows[m-1].Cells[j+1].Value,m+"월 "+Ledger.Labels[c-1],c==2||c==7||c==20);
+                int c=cols[j];var x=Value(month.Rows[m-1].Cells[j+1].Value,m+"월 "+Ledger.Labels[c-1],c==2||c==7||c==21);
 
                 v[m,c]=x;
             }
@@ -193,7 +193,7 @@ class Program {
     [STAThread] static int Main(string[] args){
         if(args.Length>0 && args[0]=="--generate"){
             try{
-                if(args.Length!=16 && args.Length!=17)throw new ArgumentException("--generate 원천 엑셀 14~15개 결과.xlsx");
+                if(args.Length<14 || args.Length>17)throw new ArgumentException("--generate 원천 엑셀 12~15개 결과.xlsx");
                 var sources=args.Skip(1).Take(args.Length-2).Select(Sheet.Read).ToList();
                 Output.Save(args.Last(),Ledger.Build(sources),sources,false);return 0;
             }catch(Exception e){Console.Error.WriteLine(e.Message);return 1;}
