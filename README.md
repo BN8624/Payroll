@@ -4,7 +4,7 @@
 
 ## 실행
 
-1. [Payroll.exe](bin/Payroll.exe)를 다운로드해 실행합니다.
+1. GitHub에 로그인하고 [Actions](https://github.com/BN8624/Payroll/actions/workflows/windows.yml)에서 최근 성공한 실행을 엽니다. **Artifacts → Payroll-Windows**를 눌러 ZIP을 받고 압축을 푼 뒤 **Payroll.exe**를 실행합니다. 다운로드가 만료되면 **Run workflow**로 다시 만들 수 있습니다. [실행 파일](bin/Payroll.exe)도 받을 수 있습니다.
 2. 같은 사업장과 연도의 월별 급여대장 12개를 선택합니다. 일용직급여일괄입력, 사업소득조회, 기타소득조회(소득구분별)는 자료가 있는 유형만 1개씩 추가합니다.
 3. 월별 급여대장 파일명은 **사업장명-YYYYMM.xlsx** 형식을 사용합니다. 파일을 창에 끌어 놓으면 앱이 유형과 월을 구분합니다.
 4. 월별 미리보기를 확인하고 필요한 값은 **인원·세액 보완**에서 입력한 뒤 **결과 엑셀 저장**을 누릅니다.
